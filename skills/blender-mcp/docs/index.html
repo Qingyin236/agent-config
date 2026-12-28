@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>blender-mcp-skill - Blender MCP skill for OpenCode and Hermes Agent</title>
+  <meta name="description" content="Universal Blender MCP agent skill: live bpy scripting, scene QA, Poly Haven / Sketchfab assets, AI 3D, image and video generation. Works in OpenCode and Hermes Agent. Verified on Blender 5.3.">
+  <meta property="og:title" content="blender-mcp-skill">
+  <meta property="og:description" content="Universal Blender MCP skill for OpenCode and Hermes Agent - verified bpy recipes, cost-safe generation, QA gate.">
+  <meta property="og:image" content="screenshots/01_hero.png">
+  <meta property="og:type" content="website">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="#top">blender<span>-mcp</span></a>
+    <nav>
+      <a href="#screenshots">Screenshots</a>
+      <a href="#features">Features</a>
+      <a href="#install">Install</a>
+      <a class="btn small" href="https://github.com/ildargiv/blender-mcp-skill">GitHub</a>
+    </nav>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <p class="kicker">Agent Skill &middot; SKILL.md</p>
+      <h1>Blender MCP,<br>done right.</h1>
+      <p class="lead">A universal skill for <strong>OpenCode</strong> and <strong>Hermes Agent</strong> that teaches an AI agent to drive a live Blender session through the Blender MCP server &mdash; with verified bpy recipes, cost-safe generation and a QA gate before saying &ldquo;done&rdquo;.</p>
+      <div class="cta">
+        <a class="btn" href="https://github.com/ildargiv/blender-mcp-skill">View on GitHub</a>
+        <a class="btn ghost" href="#install">Install</a>
+      </div>
+      <ul class="chips">
+        <li>Blender 5.3 verified</li>
+        <li>12 MCP tools</li>
+        <li>OpenCode + Hermes</li>
+        <li>MIT</li>
+      </ul>
+    </section>
+
+    <section id="screenshots" class="block">
+      <h2>Screenshots</h2>
+      <p class="sub">Rendered in Blender 5.3 (Cycles) by code from the skill&rsquo;s bpy cookbook &mdash; a 24-object studio scene with procedural materials, camera and lighting.</p>
+      <div class="gallery">
+        <figure>
+          <img src="screenshots/01_hero.png" alt="Hero render of the studio scene" loading="lazy">
+          <figcaption>Hero view</figcaption>
+        </figure>
+        <figure>
+          <img src="screenshots/02_closeup.png" alt="Close-up of the table lamp" loading="lazy">
+          <figcaption>Close-up</figcaption>
+        </figure>
+        <figure>
+          <img src="screenshots/03_top.png" alt="Top view of the scene" loading="lazy">
+          <figcaption>Top view</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section id="features" class="block">
+      <h2>What you get</h2>
+      <div class="cards">
+        <article>
+          <h3>Full tool coverage</h3>
+          <p>All 12 Blender MCP tools: scene info, look, bpy execution, asset search and import, 3D / image / video / Gaussian generation, telemetry and feedback.</p>
+        </article>
+        <article>
+          <h3>Verified knowledge</h3>
+          <p>Blender 5.x API notes introspected on a live 5.3.0, not remembered: slotted actions, renamed sockets, removed operators &mdash; each marked verified or reported.</p>
+        </article>
+        <article>
+          <h3>QA gate</h3>
+          <p><code>scene_audit.py</code> checks topology, unapplied scale, materials, textures, grounding and orphans, and returns compact JSON before you claim success.</p>
+        </article>
+        <article>
+          <h3>Cost-safe generation</h3>
+          <p>Paid generators run only with consent; job handles are resumed instead of re-billed; the video workflow enforces a 4-step approval protocol.</p>
+        </article>
+        <article>
+          <h3>Progressive disclosure</h3>
+          <p>A compact <code>SKILL.md</code> router plus deep references loaded only when needed &mdash; the skill costs little context until it matters.</p>
+        </article>
+        <article>
+          <h3>Two ecosystems</h3>
+          <p>The same package works globally or per project in OpenCode (<code>~/.config/opencode/skills</code>) and Hermes Agent (<code>~/.hermes/skills</code>).</p>
+        </article>
+      </div>
+    </section>
+
+    <section id="install" class="block">
+      <h2>Install</h2>
+      <p class="sub">Requires Blender 4.x+ (verified on 5.3), the Blender MCP add-on and an MCP client.</p>
+      <div class="cols">
+        <div>
+          <h3>OpenCode</h3>
+          <pre><code>git clone https://github.com/ildargiv/blender-mcp-skill
+Copy-Item -Recurse blender-mcp-skill `
+  "$env:USERPROFILE\.config\opencode\skills\blender-mcp"</code></pre>
+        </div>
+        <div>
+          <h3>Hermes Agent</h3>
+          <pre><code>Copy-Item -Recurse blender-mcp-skill `
+  "$env:USERPROFILE\.hermes\skills\blender-mcp"</code></pre>
+        </div>
+        <div>
+          <h3>Blender MCP add-on</h3>
+          <pre><code>uvx mcp-for-blender install-addon</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <section id="audit" class="block">
+      <h2>QA gate included</h2>
+      <p class="sub"><code>scripts/scene_audit.py</code> on the demo scene: 24 objects, 1,130 triangles, 6 materials, 0 issues.</p>
+      <pre><code>AUDIT_JSON {"blender":"5.3.0","engine":"CYCLES","camera":"Cam",
+  "counts":{"MESH":20,"LIGHT":2,"CAMERA":1,"EMPTY":1},
+  "totals":{"tris":1130,"materials":6},
+  "issues":[],"pass":true}</code></pre>
+      <p class="sub">Trimmed for display &mdash; the full one-line output is in the repository.</p>
+    </section>
+  </main>
+
+  <footer>
+    <p>MIT &middot; Built for Blender 5.3 &middot; <a href="https://github.com/ildargiv/blender-mcp-skill">GitHub</a> &middot; <a href="https://github.com/ildargiv/blender-mcp-skill/blob/main/llms.txt">llms.txt</a></p>
+  </footer>
+</body>
+</html>

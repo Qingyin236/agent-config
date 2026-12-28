@@ -1,0 +1,17 @@
+# Blender
+*.blend1
+*.blend2
+*.blend@
+quit.blend
+Blender*.log
+
+# Python
+__pycache__/
+*.py[cod]
+
+# OS / editors
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/

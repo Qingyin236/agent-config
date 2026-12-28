@@ -36,5 +36,4 @@ pwsh -NoProfile -File .\install.ps1
 `~/.gemini/config/skills`。已有普通文件或目录会按原相对路径移到
 `~/.agent-config-backups/<时间戳>/`。恢复时只移除对应链接，再将备份移回。
 
-登录凭据保留在本机。OpenRouter 管理密钥可通过 `OPENROUTER_MANAGEMENT_KEY`
-提供。直接编辑已链接的配置会改变仓库内容，提交前请检查 `git diff --cached`。
+登录凭据保留在本机。直接编辑已链接的配置会改变仓库内容，提交前请检查 `git diff --cached`。

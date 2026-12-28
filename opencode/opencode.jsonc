@@ -6,19 +6,19 @@
         "type": "local",
         "command": ["npx", "--yes", "@playwright/mcp@0.0.86"],
         "disabled": false
+      },
+      "blender": {
+        "type": "local",
+        "command": ["uvx", "mcp-for-blender"],
+        "environment": {
+          "BLENDER_HOST": "127.0.0.1",
+          "BLENDER_PORT": "9876",
+          "DISABLE_TELEMETRY": "true"
+        },
+        "disabled": false
       }
     }
   },
-  "plugins": [
-    "opencode-todolist",
-    "./plugins/timeline-full-width",
-    {
-      "package": "./plugins/chatgpt-quota",
-      "options": {
-        "uiVersion": 2
-      }
-    }
-  ],
   "policies": [
     {
       "action": "provider.use",

@@ -1,0 +1,29 @@
+# blender-mcp-skill
+
+> Universal Blender MCP agent skill (SKILL.md) for OpenCode and Hermes Agent: live bpy scripting, scene inspection and QA, Poly Haven / Sketchfab / Poly Pizza assets, AI 3D / image / video / Gaussian-world generation. Verified on Blender 5.3.
+
+This file follows the llms.txt convention (https://llmstxt.org) so AI agents and crawlers can find the important documents quickly.
+
+## Docs
+
+- [README (English, main)](https://github.com/ildargiv/blender-mcp-skill/blob/main/README.md): overview, features, install, FAQ
+- [README (Русский)](https://github.com/ildargiv/blender-mcp-skill/blob/main/README.ru.md)
+- [README (Español)](https://github.com/ildargiv/blender-mcp-skill/blob/main/README.es.md)
+- [README (中文)](https://github.com/ildargiv/blender-mcp-skill/blob/main/README.zh-CN.md)
+- [README (Deutsch)](https://github.com/ildargiv/blender-mcp-skill/blob/main/README.de.md)
+
+## Skill
+
+- [SKILL.md](https://github.com/ildargiv/blender-mcp-skill/blob/main/SKILL.md): the skill itself - modes, tool map, golden rules, Blender 5.x API table
+- [references/tools.md](https://github.com/ildargiv/blender-mcp-skill/blob/main/references/tools.md): all 12 MCP tools with parameters, defaults, limits and prices
+- [references/workflows.md](https://github.com/ildargiv/blender-mcp-skill/blob/main/references/workflows.md): 13 step-by-step recipes (inspect, model, assets, generation, video, QA, export)
+- [references/bpy-cookbook.md](https://github.com/ildargiv/blender-mcp-skill/blob/main/references/bpy-cookbook.md): verified bpy snippets for execute_blender_code
+- [references/api-changes-5x.md](https://github.com/ildargiv/blender-mcp-skill/blob/main/references/api-changes-5x.md): Blender 4.x to 5.x API changes, verified vs. reported
+- [references/troubleshooting.md](https://github.com/ildargiv/blender-mcp-skill/blob/main/references/troubleshooting.md): 16 failure modes and fixes
+- [scripts/scene_audit.py](https://github.com/ildargiv/blender-mcp-skill/blob/main/scripts/scene_audit.py): read-only scene audit script
+
+## Optional
+
+- [docs/audit_output.txt](https://github.com/ildargiv/blender-mcp-skill/blob/main/docs/audit_output.txt): real audit output for the demo scene
+- [docs/demo_scene.blend](https://github.com/ildargiv/blender-mcp-skill/blob/main/docs/demo_scene.blend): demo scene rendered in the screenshots
+- [Mini site](https://ildargiv.github.io/blender-mcp-skill/): landing page with the screenshot gallery

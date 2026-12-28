@@ -42,7 +42,3 @@ logs/
 *.log.*
 .DS_Store
 Thumbs.db
-
-# Reviewed source files required by chatgpt-quota; no credential data.
-!/opencode/plugins/chatgpt-quota/auth.cjs
-!/opencode/plugins/chatgpt-quota/test/auth.test.cjs

@@ -11,17 +11,5 @@
     "scrollbar": false,
     "thinking": "hide"
   },
-  "animations": true,
-  "plugins": [
-    {
-      "package": "./plugins/quota-footer",
-      "options": {
-        "refreshMs": 60000,
-        "geminiRefreshMs": 180000,
-        "plusLabel": "Plus",
-        "geminiLabel": "Gemini Pro",
-        "openrouterLabel": "OpenRouter"
-      }
-    }
-  ]
+  "animations": true
 }
