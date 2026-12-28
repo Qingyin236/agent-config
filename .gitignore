@@ -3,6 +3,7 @@ node_modules/
 **/.git
 .cache/
 .bun/
+.skill-update-*/
 __pycache__/
 *.pyc
 

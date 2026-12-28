@@ -13,6 +13,7 @@ export interface WindowQuota {
 
 export interface CodexQuotaState {
   readonly status: "ok" | "error"
+  readonly stale?: boolean
   readonly planType?: string
   readonly windows: ReadonlyArray<WindowQuota>
   readonly error?: string
@@ -45,9 +46,9 @@ export interface OpenRouterBalanceState {
 
 const CODEX_TIMEOUT_MS = 15_000
 const AGY_TIMEOUT_MS = 15_000
-const AGY_REFRESH_INTERVAL_MS = 5 * 60_000
+export const REFRESH_INTERVAL_MS = 5 * 60_000
 const AGY_STALE_MS = 30 * 60 * 1_000
-const AGY_MAX_OUTPUT_BYTES = 1_000_000
+const MAX_OUTPUT_BYTES = 1_000_000
 const OPENROUTER_TIMEOUT_MS = 10_000
 
 export function getAgyQuotaCachePath(): string {
@@ -95,16 +96,45 @@ interface RawRateLimitSnapshot {
   readonly secondary?: RawRateLimitWindow | null
 }
 
-export async function fetchCodexQuota(): Promise<CodexQuotaState> {
+// Separate clocks keep an unavailable CLI from slowing the healthy one.
+export function cachedQuota<T extends CodexQuotaState | AgyQuotaState>(
+  load: () => Promise<T>,
+) {
+  let last: T | undefined
+  let running: Promise<T> | undefined
+  let next = 0
+  let failures = 0
+  return (force = false): Promise<T> => {
+    if (running) return running
+    if (!force && last && Date.now() < next) return Promise.resolve(last)
+    running = load().then((value) => {
+      failures = value.status === "ok" && !value.stale ? 0 : Math.min(3, failures + 1)
+      next = Date.now() + REFRESH_INTERVAL_MS * Math.min(6, 2 ** failures)
+      if (last?.status === "ok" && (value.status === "error" ||
+          (value.stale && (last.updatedAtMs ?? 0) > (value.updatedAtMs ?? 0)))) {
+        last = { ...last, stale: true, error: value.error }
+      } else {
+        last = value
+      }
+      return last
+    }).finally(() => { running = undefined })
+    return running
+  }
+}
+
+export const fetchCodexQuota = cachedQuota(readCodexQuota)
+
+async function readCodexQuota(): Promise<CodexQuotaState> {
   const now = Date.now()
   const bin = resolveCodexBinary()
 
   return new Promise<CodexQuotaState>((resolve) => {
     let settled = false
+    let timer: ReturnType<typeof setTimeout> | undefined
     const finish = (result: CodexQuotaState) => {
       if (settled) return
       settled = true
-      clearTimeout(timer)
+      if (timer) clearTimeout(timer)
       try {
         proc.kill("SIGTERM")
       } catch {
@@ -129,7 +159,7 @@ export async function fetchCodexQuota(): Promise<CodexQuotaState> {
       return
     }
 
-    const timer = setTimeout(() => {
+    timer = setTimeout(() => {
       finish({
         status: "error",
         windows: [],
@@ -139,11 +169,12 @@ export async function fetchCodexQuota(): Promise<CodexQuotaState> {
     }, CODEX_TIMEOUT_MS)
 
     let buf = ""
-    let stderr = ""
+    let bytes = 0
     let initialized = false
 
-    proc.stderr?.on("data", (chunk: Buffer | string) => {
-      stderr += String(chunk)
+    proc.stderr?.resume()
+    proc.stdin?.on("error", () => {
+      finish({ status: "error", windows: [], error: "codex pipe closed", updatedAtMs: now })
     })
 
     proc.on("error", (err) => {
@@ -155,12 +186,12 @@ export async function fetchCodexQuota(): Promise<CodexQuotaState> {
       })
     })
 
-    proc.on("exit", (code) => {
+    proc.on("close", (code) => {
       if (!settled) {
         finish({
           status: "error",
           windows: [],
-          error: stderr.trim() || `codex exited (${code ?? "unknown"})`,
+          error: `codex exited (${code ?? "unknown"})`,
           updatedAtMs: now,
         })
       }
@@ -179,7 +210,14 @@ export async function fetchCodexQuota(): Promise<CodexQuotaState> {
       }
     }
 
-    proc.stdout?.on("data", (chunk: Buffer | string) => {
+    proc.stdout?.setEncoding("utf8")
+    proc.stdout?.on("data", (chunk: string) => {
+      if (settled) return
+      bytes += Buffer.byteLength(chunk)
+      if (bytes > MAX_OUTPUT_BYTES) {
+        finish({ status: "error", windows: [], error: "codex output too large", updatedAtMs: now })
+        return
+      }
       buf += String(chunk)
       for (;;) {
         const nl = buf.indexOf("\n")
@@ -195,13 +233,14 @@ export async function fetchCodexQuota(): Promise<CodexQuotaState> {
           continue
         }
 
+        if (!msg || typeof msg !== "object") continue
         if (msg.id === 1 && !initialized) {
           initialized = true
           if (msg.error) {
             finish({
               status: "error",
               windows: [],
-              error: JSON.stringify(msg.error),
+              error: "codex initialization failed",
               updatedAtMs: now,
             })
             return
@@ -216,7 +255,7 @@ export async function fetchCodexQuota(): Promise<CodexQuotaState> {
             finish({
               status: "error",
               windows: [],
-              error: JSON.stringify(msg.error),
+              error: "codex quota request failed",
               updatedAtMs: now,
             })
             return
@@ -228,7 +267,7 @@ export async function fetchCodexQuota(): Promise<CodexQuotaState> {
           const snap = result.rateLimits ?? result.rateLimitsByLimitId?.codex
           const windows: WindowQuota[] = []
 
-          if (snap?.primary && typeof snap.primary.usedPercent === "number") {
+          if (snap?.primary && typeof snap.primary.usedPercent === "number" && Number.isFinite(snap.primary.usedPercent)) {
             const used = Math.max(0, Math.min(100, snap.primary.usedPercent))
             windows.push({
               label: formatWindowLabel(snap.primary.windowDurationMins, "5h"),
@@ -241,7 +280,7 @@ export async function fetchCodexQuota(): Promise<CodexQuotaState> {
             })
           }
 
-          if (snap?.secondary && typeof snap.secondary.usedPercent === "number") {
+          if (snap?.secondary && typeof snap.secondary.usedPercent === "number" && Number.isFinite(snap.secondary.usedPercent)) {
             const used = Math.max(0, Math.min(100, snap.secondary.usedPercent))
             windows.push({
               label: formatWindowLabel(snap.secondary.windowDurationMins, "7d"),
@@ -255,8 +294,9 @@ export async function fetchCodexQuota(): Promise<CodexQuotaState> {
           }
 
           finish({
-            status: "ok",
-            planType: snap?.planType ?? undefined,
+            status: windows.length ? "ok" : "error",
+            error: windows.length ? undefined : "no quota windows",
+            planType: typeof snap?.planType === "string" ? snap.planType : undefined,
             windows,
             updatedAtMs: Date.now(),
           })
@@ -355,6 +395,10 @@ function parseAgyQuota(parsed: RawAgyQuota, updatedAtMs: number): AgyQuotaState 
     }
   })
 
+  if (!buckets.some((item) => ["gemini-5h", "gemini-weekly"].includes(item.id)
+      && (item.remainingPercent !== undefined || item.remainingAmount !== undefined || item.disabled))) {
+    return { status: "error", buckets: [], error: "no Gemini quota" }
+  }
   return {
     status: "ok",
     planTier: parsed.plan_tier,
@@ -412,7 +456,7 @@ function readAgyUsage(): Promise<RawAgyQuota> {
 
     proc.stdout.on("data", (chunk: Buffer) => {
       bytes += chunk.length
-      if (bytes > AGY_MAX_OUTPUT_BYTES) {
+      if (bytes > MAX_OUTPUT_BYTES) {
         proc.kill("SIGKILL")
         finish(new Error("agy usage output too large"))
         return
@@ -450,13 +494,15 @@ function readAgyUsage(): Promise<RawAgyQuota> {
             typeof bucket.remaining_fraction !== "number" ||
             !Number.isFinite(bucket.remaining_fraction)
           ) {
-            throw new Error(`agy usage missing ${id}`)
+            continue
           }
           quota[id] = {
             remaining_fraction: bucket.remaining_fraction,
             reset_time: bucket.reset_time,
+            reset_in_seconds: bucket.reset_in_seconds,
           }
         }
+        if (!Object.keys(quota).length) throw new Error("agy usage missing Gemini quota")
         finish(undefined, { quota, updated_at: Date.now() })
       } catch (err) {
         finish(
@@ -481,54 +527,23 @@ async function saveAgyQuota(parsed: RawAgyQuota): Promise<void> {
   }
 }
 
-let lastAgyAttemptMs = 0
-let lastAgyState: AgyQuotaState | null = null
-let agyInFlight: Promise<AgyQuotaState> | null = null
-
-export async function fetchAgyQuota(force = false): Promise<AgyQuotaState> {
-  if (agyInFlight) return agyInFlight
-  if (!force && lastAgyState && Date.now() - lastAgyAttemptMs < AGY_REFRESH_INTERVAL_MS) {
-    return lastAgyState
-  }
-
-  lastAgyAttemptMs = Date.now()
-  const job = (async (): Promise<AgyQuotaState> => {
-    try {
-      const parsed = await readAgyUsage()
-      const state = parseAgyQuota(parsed, parsed.updated_at!)
-      // Keep the statusLine cache untouched so it remains an independent fallback.
-      // Cache only the two Gemini buckets, never the full `agy usage` response.
-      await saveAgyQuota(parsed).catch(() => {})
-      return state
-    } catch (err) {
-      const [usageCache, statusLineCache] = await Promise.all([
-        readAgyQuotaFile(getAgyUsageCachePath()),
-        readAgyQuota(),
-      ])
-      const cached =
-        (usageCache.updatedAtMs ?? 0) > (statusLineCache.updatedAtMs ?? 0)
-          ? usageCache
-          : statusLineCache
-      const fallback =
-        lastAgyState?.status === "ok" &&
-        (lastAgyState.updatedAtMs ?? 0) > (cached.updatedAtMs ?? 0)
-          ? lastAgyState
-          : cached
-      const error = err instanceof Error ? err.message : "agy usage failed"
-      return fallback.status === "ok"
-        ? { ...fallback, stale: true, error }
-        : { status: "error", buckets: [], error }
-    }
-  })()
-  agyInFlight = job
+export const fetchAgyQuota = cachedQuota(async (): Promise<AgyQuotaState> => {
   try {
-    const result = await job
-    lastAgyState = result
-    return result
-  } finally {
-    agyInFlight = null
+    const parsed = await readAgyUsage()
+    // Cache only the Gemini windows. Keep the independent statusLine cache intact.
+    await saveAgyQuota(parsed).catch(() => {})
+    return parseAgyQuota(parsed, parsed.updated_at!)
+  } catch (err) {
+    const [usage, statusLine] = await Promise.all([
+      readAgyQuotaFile(getAgyUsageCachePath()), readAgyQuota(),
+    ])
+    const cached = (usage.updatedAtMs ?? 0) > (statusLine.updatedAtMs ?? 0) ? usage : statusLine
+    const error = err instanceof Error ? err.message : "agy usage failed"
+    return cached.status === "ok"
+      ? { ...cached, stale: true, error }
+      : { status: "error", buckets: [], error }
   }
-}
+})
 
 async function readOpenRouterManagementKey(): Promise<string | undefined> {
   const fromEnv = process.env.OPENROUTER_MANAGEMENT_KEY?.trim()

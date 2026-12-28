@@ -10,8 +10,12 @@ description: 使用当前会话模型（免 API Key）校对本地 EPUB 中文�
 ## 依赖
 
 ```bash
-pip install beautifulsoup4
+python3 -m pip install beautifulsoup4
 ```
+
+使用 Python 3.10+。Windows 可将 `python3` 替换为 `py -3`，PowerShell 每条命令写在
+一行，工作目录使用 `Join-Path $env:TEMP 'epub_work_book1'` 等独立路径。脚本路径相对
+本技能目录解析；使用绝对路径调用脚本，保留用户工程的当前工作目录。
 
 ## 工作模式与默认行为
 
@@ -26,7 +30,7 @@ pip install beautifulsoup4
 - **旧参数兼容**：`extract --no-clean-ads` 已弃用，自动映射为 `--mode proofread`（并向 stderr 输出提示）；与 `--mode ads-only` 同用会报错退出。
 - **乱码与隐形字符策略**：
   - 仅自动清理确认无语义的零宽空格（`U+200B`）与正文残余 BOM（`U+FEFF`）。
-  - **保留 ``（`U+FFFD`）** 并记为缺字疑点（`suspect`），供人工/模型核对。
+  - **保留替换字符（`U+FFFD`）** 并记为缺字疑点（`suspect`），供人工/模型核对。
   - **保留有语义的零宽连接符与方向控制字符**（`ZWNJ`/`ZWJ`/`LRM`/`RLM`/`LRE`–`RLO`/`LRI`–`PDI`/`ALM`）。
   - 章节字节解码严格失败（绝不使用 `errors="replace"`），报错并指出章节与编码原因。
 

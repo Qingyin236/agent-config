@@ -3,11 +3,16 @@ import { For, Show, createSignal } from "solid-js"
 import {
   fetchCodexQuota,
   fetchAgyQuota,
+  formatDurationCompact,
   type AgyQuotaState,
   type CodexQuotaState,
 } from "./quota-fetch.js"
 
-const REFRESH_INTERVAL_MS = 60_000
+function describe(label: string, windows: ReadonlyArray<{ label: string; resetsAtMs?: number }>) {
+  const times = windows.filter(w => w.resetsAtMs).map(w =>
+    `${w.label.replace(/^Gemini /, "")} ${formatDurationCompact(w.resetsAtMs! - Date.now())}`)
+  return times.length ? `${label} resets: ${times.join(", ")}` : `${label} updated`
+}
 
 function percentColor(
   remaining: number | undefined,
@@ -50,44 +55,49 @@ export default Plugin.define({
 
     let disposed = false
     let inFlight: Promise<void> | null = null
+    let showResult = false
 
     const refresh = async (notify = false) => {
       if (disposed) return
-      if (inFlight) {
-        if (notify) {
-          await inFlight
-          return refresh(true)
-        }
-        return inFlight
-      }
+      showResult ||= notify
+      if (inFlight) return inFlight
 
       setRefreshing(true)
       const job = (async () => {
         try {
           const [nextCodex, nextAgy] = await Promise.all([
-            fetchCodexQuota(),
-            fetchAgyQuota(notify),
+            fetchCodexQuota(notify).then(value => {
+              if (!disposed) setCodex(value)
+              return value
+            }),
+            fetchAgyQuota(notify).then(value => {
+              if (!disposed) setAgy(value)
+              return value
+            }),
           ])
           if (disposed) return
-          setCodex(nextCodex)
-          setAgy(nextAgy)
-          if (notify) {
-            const codexOk = nextCodex.status === "ok"
+          if (showResult) {
+            const codexOk = nextCodex.status === "ok" && !nextCodex.stale
             const agyOk = nextAgy.status === "ok" && !nextAgy.stale
             ctx.ui.toast.show({
               title: "Quota refreshed",
               message: [
                 codexOk
-                  ? `${formatPlanLabel(nextCodex.planType)} updated`
+                  ? describe(formatPlanLabel(nextCodex.planType), nextCodex.windows)
                   : `GPT: ${nextCodex.error ?? "unavailable"}`,
                 agyOk
-                  ? "Gemini Pro updated"
+                  ? describe("Gemini", nextAgy.buckets.filter(b => isGeminiWindow(b.id)))
                   : `Gemini Pro: ${nextAgy.error ?? "stale quota"}`,
               ].join(" · "),
               variant: codexOk && agyOk ? "success" : "warning",
             })
           }
+        } catch {
+          if (!disposed && showResult) {
+            ctx.ui.toast.show({ message: "Quota refresh failed", variant: "warning" })
+          }
         } finally {
+          showResult = false
           inFlight = null
           if (!disposed) setRefreshing(false)
         }
@@ -101,7 +111,7 @@ export default Plugin.define({
 
     const pollTimer = setInterval(() => {
       void refresh(false)
-    }, REFRESH_INTERVAL_MS)
+    }, 60_000) // Each provider checks its own cache and backoff before spawning.
 
     try {
       ctx.keymap.layer(() => ({
@@ -144,12 +154,13 @@ export default Plugin.define({
           </box>
           <Show
             when={codex()}
-            fallback={<text fg={theme.text.muted}>GPT Plus  loading...</text>}
+            fallback={<text fg={theme.text.muted}>GPT  loading...</text>}
           >
             {(c) => (
               <box flexDirection="row" gap={1} marginRight={4}>
                 <text fg={theme.text.muted}>
                   {formatPlanLabel(c().planType).replace(/^ChatGPT/, "GPT")}
+                  {c().stale ? " · stale" : ""}
                 </text>
                 <Show
                   when={c().status === "ok" && c().windows.length > 0}

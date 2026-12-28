@@ -1,0 +1,49 @@
+{
+  "skills": {
+    "blender-mcp": {
+      "source": "https://github.com/ildargiv/blender-mcp-skill",
+      "version": "1.0.0",
+      "requires": ["uvx", "blender-mcp-addon"],
+      "license": "MIT"
+    },
+    "browser-automation": {
+      "source": "local",
+      "requires": ["playwright-mcp"]
+    },
+    "epub-novel-proofreader": {
+      "source": "local",
+      "requires": ["python", "beautifulsoup4"]
+    },
+    "impeccable": {
+      "source": "https://github.com/pbakaus/impeccable",
+      "version": "4.13.21",
+      "requires": ["impeccable-engine"],
+      "license": "Apache-2.0"
+    },
+    "lceda-pro": {
+      "source": "local",
+      "requires": ["lceda-pro"]
+    },
+    "pcb-routing-dfm-rules": {
+      "source": "local",
+      "requires": ["lceda-pro"]
+    }
+  },
+  "plugins": {
+    "quota-sidebar": {
+      "source": "local",
+      "entry": "tui.tsx",
+      "requires": ["codex", "agy"]
+    },
+    "timeline-full-width": {
+      "source": "local",
+      "entry": "gui-experimental.cjs",
+      "requires": ["opencode-gui"]
+    }
+  },
+  "externalPlugins": {
+    "aiev.todolist": {"source": "local-project", "directory": "opencode-todolist"},
+    "antigravity-acp": {"source": "local-project", "directory": "opencode-antigravity-acp"},
+    "plannotator": {"source": "@plannotator/opencode", "observedVersion": "0.29.58"}
+  }
+}

@@ -5,11 +5,27 @@ description: 使用嘉立创EDA专业版命令行客户端 (lceda-pro) 读取、
 
 # 嘉立创EDA专业版 CLI 操作规范
 
-可执行文件路径：`D:\software\lceda-pro\lceda-pro.exe`（已在 PATH 中，直接调用 `lceda-pro`）。
-详细命令与文件格式见同目录的 `cli-for-ai.md`（注意文档里的 `easyeda-pro` 在本机统一替换为 `lceda-pro`）。
+优先使用用户指定的 `LCEDA_PRO_BIN`，否则查找 PATH 中的 `lceda-pro`。
+详细命令与文件格式见同目录的 `cli-for-ai.md`，将示例中的 `easyeda-pro` 替换为已找到的程序。
+程序不可用时报告缺失项，勿猜测安装盘符。以下两组命令按当前 Shell 选用。
+
+```bash
+eda="${LCEDA_PRO_BIN:-lceda-pro}"
+command -v "$eda" && "$eda" doctor
+# 仅在探活成功后：
+"$eda" session list
+```
+
+```powershell
+$eda = $env:LCEDA_PRO_BIN
+if (!$eda) { $eda = (Get-Command lceda-pro -CommandType Application -ErrorAction Stop).Source }
+& $eda doctor | Out-String
+# 仅在探活成功后：
+& $eda session list | Out-String
+```
 
 ## 必循流程
-1. **先探活**：每次任务开始先执行 `lceda-pro doctor | Out-String` 确认 `"ok": true` 且 `"connected": true`，再用 `lceda-pro session list | Out-String` 获取当前已打开的 `sessionId`。
+1. **先探活**：先通过 `doctor` 确认 `"ok": true` 且 `"connected": true`，再用 `session list` 获取当前已打开的 `sessionId`。多个会话时核对工程名与目标文件。
 2. **严禁盲猜 API**：调用 `eda.*` 前，先用 `lceda-pro doc api` -> `--class-name <类>` -> `--method-name <方法>` 查清签名与示例。
 3. **执行 JS 规范**：
    - 始终附带 `--ext-uuid eda` 以获取完整权限；
