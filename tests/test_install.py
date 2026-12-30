@@ -117,7 +117,7 @@ class InstallTest(unittest.TestCase):
         self.assertEqual(len(list(self.backups.glob("*/record.json"))), 2)
         self.assertTrue((self.home / ".gemini/config/skills/impeccable/SKILL.md").is_file())
         self.assertEqual(set(json.loads((self.config / "opencode.jsonc").read_bytes())["mcp"]["servers"]),
-                         {"playwright"})
+                         {"browse", "playwright"})
         app.install()
         self.assertEqual(app.current_profile(), "full")
         app.restore()
@@ -130,12 +130,28 @@ class InstallTest(unittest.TestCase):
     def test_all_profiles_and_drift(self):
         for name in app.profiles():
             plan = app.Plan(name)
+            self.assertEqual("browser-automation" in plan.skills, "browse" in plan.servers)
             plan.materialize()
             plan.verify_view()
         (app.Plan("hardware").view / "opencode.jsonc").write_text("manual")
         with self.assertRaises(RuntimeError):
             app.install(profile="hardware")
         self.assertFalse(self.backups.exists())
+
+    def test_browse_diagnostics(self):
+        with patch.object(app.subprocess, "run") as run:
+            for extension, expected in [
+                ({"browserConnected": True, "protocolCompatible": True}, True),
+                ({"browserConnected": True, "protocolCompatible": False}, False),
+                ({"browserConnected": False}, False),
+                (None, False),
+            ]:
+                run.return_value.stdout = json.dumps({"extension": extension, "tabs": ["private-url"]})
+                ok, message = app.browse_status("browse")
+                self.assertEqual(ok, expected)
+                self.assertNotIn("private-url", message)
+            run.side_effect = FileNotFoundError()
+            self.assertFalse(app.browse_status("browse")[0])
 
     def test_windows_file_copy(self):
         source = app.ROOT / "opencode/cli.json"

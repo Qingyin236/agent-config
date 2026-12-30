@@ -324,6 +324,22 @@ class Plan:
             print(f"{label}: {', '.join(values) or '—'}")
 
 
+def browse_status(binary):
+    """Only report connection state; status output can include private tab URLs."""
+    try:
+        result = subprocess.run([binary, "status", "--json"], capture_output=True,
+                                timeout=8, check=True)
+        status = json.loads(result.stdout)
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return False, "Browse 状态不可用，请在本机检查 browse status"
+    extension = status.get("extension") if isinstance(status, dict) else None
+    if not isinstance(extension, dict) or not extension.get("browserConnected"):
+        return False, "Browse 浏览器未连接，请打开浏览器并检查扩展配对"
+    if extension.get("protocolCompatible") is False:
+        return False, "Browse 与扩展协议不兼容，请更新版本"
+    return True, "Browse 浏览器已连接"
+
+
 def diagnose(profile="full"):
     plan = Plan(profile)
     plan.describe()
@@ -339,6 +355,12 @@ def diagnose(profile="full"):
     if plan.packages:
         report(find_bun(), "Bun", True)
     commands = ["git", "opencode", "agy"]
+    if "browse" in plan.servers:
+        browse = shutil.which("browse")
+        if browse:
+            report(*browse_status(browse))
+        else:
+            report(False, "缺少 Browse CLI，安装说明见 README.md")
     if "playwright" in plan.servers:
         commands.append("npx")
     if "blender" in plan.servers:

@@ -7,7 +7,7 @@
   "development": {
     "skills": ["epub-novel-proofreader", "browser-automation", "impeccable"],
     "plugins": ["quota-sidebar", "timeline-full-width"],
-    "mcp": ["playwright"]
+    "mcp": ["browse", "playwright"]
   },
   "hardware": {
     "skills": ["epub-novel-proofreader", "lceda-pro", "pcb-routing-dfm-rules"],
@@ -17,6 +17,6 @@
   "creative": {
     "skills": ["epub-novel-proofreader", "browser-automation", "impeccable", "blender-mcp"],
     "plugins": ["quota-sidebar", "timeline-full-width"],
-    "mcp": ["playwright", "blender"]
+    "mcp": ["browse", "playwright", "blender"]
   }
 }

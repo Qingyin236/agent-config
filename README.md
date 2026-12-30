@@ -14,7 +14,8 @@ PowerShell 7 和 `py -3` 或 `python.exe`。首次获取依赖需要联网。
 | 共享 Skill、Gemini 额度 | 安装并登录 Antigravity CLI (`agy`)，支持 `usage --json` |
 | GPT 额度 | 已登录的 `codex`，支持 `app-server --stdio`；可用 `CODEX_BIN`、`AGY_BIN` 指定额度查询程序 |
 | agy 状态栏备用缓存 | Bash、`jq`，需自行接入 `agy-statusline-wrapper.sh` |
-| Playwright MCP | Node.js 20+（含 `npx`）、可用浏览器 |
+| OpenCode Browse（默认） | PATH 中的 `browse`、已配对的浏览器扩展，见下文 |
+| Playwright MCP（独立测试） | Node.js 20+（含 `npx`）、可用浏览器 |
 | Blender MCP | uv（含 `uvx`）、运行中的 Blender 和已启用的 MCP 插件，默认 `127.0.0.1:9876` |
 | EPUB 校对 | 校对所用的 Python 环境安装 `beautifulsoup4` |
 | EDA | `lceda-pro` CLI 和桌面客户端 |
@@ -47,6 +48,23 @@ pwsh -NoProfile -File .\install.ps1 -Check
 目录使用 Junction。配置文件使用符号链接；没有创建权限时改用副本，
 此时修改仓库后须重新运行脚本。Windows 的 agy 仅共享 Skill。
 
+## OpenCode Browse
+
+`browser-automation` 默认通过 `browse mcp` 使用已配对的真实浏览器。Playwright MCP
+保留给明确指定的任务或经同意的独立测试，Browse 断开时不自动切换。
+
+1. 每台设备安装 [OpenCode Browse 扩展](https://opencode.ai/zh/product/browse)。
+2. 使用 Node.js 22+ 执行 `npx --yes @opencode/browse@0.5.3 install --agent none`，
+   按提示在浏览器中完成配对。`--agent none` 避免安装器另写客户端配置；
+   本仓库负责注册 OpenCode 的 MCP，其他客户端需各自接入。配对信息仅保留在本机。
+3. 确认 `browse` 在 OpenCode 的 PATH 中。运行 `browse status` 检查浏览器连接，
+   `opencode mcp list` 检查 `browse` 服务。必要时用 `/reload` 重新加载配置。
+   若扩展未配对，运行 `browse pair` 并在扩展设置中输入一次性码。
+
+日常任务会新建后台标签页。如需操作已有页面，点击该页的 Browse 扩展按钮共享，
+再次点击可收回。登录、2FA、支付等步骤交由本人操作，完成后点 Continue。
+真实浏览器会复用登录状态，避免授权无关页面或把状态输出、截图、配对码提交到仓库。
+
 ## 选择安装方案
 
 首次默认 `full`，之后根据 OpenCode 的 skills 链接识别已安装的方案。手动移走该链接后，
@@ -56,9 +74,9 @@ pwsh -NoProfile -File .\install.ps1 -Check
 |---|---|---|---|
 | `full` | 仓库全部 | 全部 | 全部 |
 | `minimal` | EPUB | 无 | 无 |
-| `development` | EPUB、浏览器、Impeccable | 额度、宽屏 | Playwright |
+| `development` | EPUB、浏览器、Impeccable | 额度、宽屏 | Browse、Playwright |
 | `hardware` | EPUB、EDA、PCB | 额度 | 无 |
-| `creative` | EPUB、浏览器、Impeccable、Blender | 额度、宽屏 | Playwright、Blender |
+| `creative` | EPUB、浏览器、Impeccable、Blender | 额度、宽屏 | Browse、Playwright、Blender |
 
 ```bash
 ./install.sh --profile development --dry-run
@@ -79,7 +97,8 @@ PowerShell 对应 `.\install.ps1 -Profile development -DryRun`，确认后去掉
 
 `--dry-run` 仅显示计划，Windows 是否需要副本在安装时判定。`--check` 在本机
 检查命令、配置链接和 Skill 入口；必要项异常退出 1，可选依赖缺失只警告。
-诊断不启动 MCP、不检查登录状态，也不查询额度。
+含 Browse 的方案会通过 `browse status --json` 检查浏览器连接，仅显示状态。
+诊断不检查网站登录状态，也不查询额度。
 
 先安装本地插件依赖和可选 agy 插件，再切换
 `~/.config/opencode/{skills,plugins,opencode.jsonc,cli.json,AGENTS.md}` 和
